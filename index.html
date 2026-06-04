@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador Diario</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBg: '#0f1015',
+                        panelBg: '#13151c',
+                        panelBorder: '#232533',
+                        panelHover: '#1c1e2b',
+                        brandAccent: '#5e43f3',
+                        brandAccentHover: '#4f36db',
+                        textPrimary: '#f8fafc',
+                        textSecondary: '#94a3b8',
+                        textMuted: '#475569'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background-color: #232533; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background-color: #475569; }
+        
+        /* Drag styles */
+        .dragging { opacity: 0.5; }
+        .drop-target { background-color: rgba(94, 67, 243, 0.1); }
+    </style>
+</head>
+<body class="bg-brandBg text-textPrimary h-screen w-screen overflow-hidden font-sans flex flex-col antialiased">
+    
+    <!-- Top Bar -->
+    <header class="h-16 flex-shrink-0 flex items-center justify-between px-6 border-b border-panelBorder bg-brandBg">
+        <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight">Planificador Diario</h1>
+            <i data-lucide="sparkles" class="w-5 h-5 text-brandAccent"></i>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="theme-toggle" class="p-2 text-textSecondary hover:text-textPrimary rounded-full hover:bg-panelHover transition-colors border border-panelBorder">
+                <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+            </button>
+            <button class="flex items-center gap-2 bg-brandAccent hover:bg-brandAccentHover text-white px-4 py-2 rounded-full font-medium transition-colors text-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nueva Tarea
+            </button>
+            <div class="w-8 h-8 rounded-full bg-brandAccent flex items-center justify-center font-bold text-sm">
+                J
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Sidebar -->
+        <aside class="w-[280px] flex-shrink-0 border-r border-panelBorder bg-panelBg flex flex-col">
+            <div class="p-4">
+                <!-- User Space -->
+                <div class="bg-brandBg border border-panelBorder rounded-lg p-3 mb-6">
+                    <div class="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1">Espacio Independiente</div>
+                    <div class="font-bold text-sm">Jose Raudes</div>
+                    <div class="text-xs text-textMuted">Tareas privadas y aisladas</div>
+                </div>
+
+                <!-- View Switcher -->
+                <div class="flex bg-brandBg rounded-lg p-1 border border-panelBorder mb-6">
+                    <button class="flex-1 py-2 text-sm font-medium rounded-md bg-panelHover border border-brandAccent/30 text-brandAccent shadow-sm">
+                        Planner<br>Calendario
+                    </button>
+                    <button class="flex-1 py-2 text-sm font-medium rounded-md text-textSecondary hover:text-textPrimary">
+                        Planificador<br>Tareas
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <div class="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-2 px-2">Menú Principal</div>
+                <nav class="flex flex-col gap-1 mb-6">
+                    <a href="#" class="flex items-center justify-between px-3 py-2 rounded-lg bg-panelHover text-textPrimary font-medium border border-panelBorder">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="inbox" class="w-4 h-4 text-brandAccent"></i>
+                            <span class="text-sm">Bandeja de entrada</span>
+                        </div>
+                        <span class="text-xs font-bold text-brandAccent">1</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-lg text-textSecondary hover:bg-panelHover hover:text-textPrimary transition-colors">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                        <span class="text-sm">Tareas de hoy</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-lg text-textSecondary hover:bg-panelHover hover:text-textPrimary transition-colors">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        <span class="text-sm">Tareas de esta semana</span>
+                    </a>
+                    <a href="#" class="flex items-center justify-between px-3 py-2 rounded-lg text-textSecondary hover:bg-panelHover hover:text-textPrimary transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="list-todo" class="w-4 h-4"></i>
+                            <span class="text-sm">Todas las tareas</span>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </a>
+                </nav>
+
+                <!-- Projects -->
+                <div class="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-2 px-2">Actividades de la semana</div>
+                <nav class="flex flex-col gap-1">
+                    <a href="#" class="flex items-center justify-between px-3 py-2 rounded-lg text-textSecondary hover:bg-panelHover hover:text-textPrimary transition-colors">
+                        <span class="text-sm truncate"># Implementación Sistema...</span>
+                        <span class="text-xs">1</span>
+                    </a>
+                </nav>
+            </div>
+            
+            <div class="mt-auto p-4 border-t border-panelBorder">
+                <a href="#" class="flex items-center gap-2 text-textSecondary hover:text-textPrimary transition-colors text-sm">
+                    <i data-lucide="key" class="w-4 h-4"></i> Cambiar Contraseña
+                </a>
+            </div>
+        </aside>
+
+        <!-- Middle Column: Inbox -->
+        <main class="w-[340px] flex-shrink-0 bg-brandBg border-r border-panelBorder flex flex-col z-10 relative">
+            <header class="h-14 flex items-center justify-between px-5 border-b border-panelBorder">
+                <h2 class="font-bold text-base flex items-center gap-2">Bandeja De Entrada <span class="bg-panelBorder text-xs px-2 py-0.5 rounded-full" id="inbox-count">0</span></h2>
+                <div class="flex gap-2 text-textSecondary">
+                    <button class="hover:text-textPrimary"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+                    <button class="hover:text-textPrimary"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
+                </div>
+            </header>
+            
+            <div class="p-4 border-b border-panelBorder">
+                <div class="relative">
+                    <i data-lucide="plus" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-textSecondary"></i>
+                    <input type="text" id="quick-add-input" placeholder="Agregar nueva tarea..." autocomplete="off"
+                        class="w-full bg-panelBg border border-panelBorder rounded-md py-2.5 pl-9 pr-4 text-sm text-textPrimary placeholder-textSecondary focus:outline-none focus:border-brandAccent transition-colors">
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4" id="inbox-list">
+                <!-- Empty State -->
+                <div id="empty-inbox" class="h-full flex flex-col items-center justify-center text-center px-4">
+                    <div class="w-12 h-12 bg-panelHover rounded-full flex items-center justify-center mb-4 border border-panelBorder">
+                        <i data-lucide="inbox" class="w-6 h-6 text-brandAccent"></i>
+                    </div>
+                    <h3 class="font-bold text-sm mb-1">¡Buen trabajo! Todo al día</h3>
+                    <p class="text-xs text-textSecondary mb-4">No hay tareas pendientes en este filtro.</p>
+                </div>
+                
+                <!-- Task Items injected here -->
+            </div>
+        </main>
+
+        <!-- Right Column: Calendar OR Details -->
+        <section class="flex-1 bg-panelBg relative overflow-hidden flex flex-col">
+            
+            <!-- Calendar View -->
+            <div id="calendar-view" class="absolute inset-0 flex flex-col transition-opacity duration-300 z-10">
+                <header class="h-14 flex items-center justify-between px-6 border-b border-panelBorder bg-brandBg">
+                    <div class="flex items-center gap-4">
+                        <h2 class="font-bold text-sm w-32" id="calendar-date-range">3 jun - 4 jun, 2026</h2>
+                        <div class="flex items-center bg-panelBg border border-panelBorder rounded-md">
+                            <button class="px-2 py-1 hover:bg-panelHover text-textSecondary border-r border-panelBorder" id="cal-prev"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                            <button class="px-3 py-1 text-xs font-medium hover:bg-panelHover" id="cal-today">Hoy</button>
+                            <button class="px-2 py-1 hover:bg-panelHover text-textSecondary border-l border-panelBorder" id="cal-next"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="flex items-center bg-panelBg border border-panelBorder rounded-md ml-4">
+                            <button class="px-3 py-1 text-xs font-medium bg-panelHover text-brandAccent border-r border-panelBorder" data-days="2">2 Días</button>
+                            <button class="px-3 py-1 text-xs font-medium text-textSecondary hover:text-textPrimary border-r border-panelBorder" data-days="3">3 Días</button>
+                            <button class="px-3 py-1 text-xs font-medium text-textSecondary hover:text-textPrimary" data-days="7">7 Días</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-medium text-textSecondary">
+                        <div class="flex items-center gap-1">
+                            BLOQUE: <span class="text-textPrimary">30 min</span> <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="zoom-out" class="focus:outline-none hover:text-textPrimary flex items-center justify-center"><i data-lucide="minus" class="w-3 h-3 cursor-pointer"></i></button>
+                            ZOOM: <span class="text-textPrimary" id="zoom-level">100%</span>
+                            <button id="zoom-in" class="focus:outline-none hover:text-textPrimary flex items-center justify-center"><i data-lucide="plus" class="w-3 h-3 cursor-pointer"></i></button>
+                        </div>
+                        <div class="flex items-center gap-2 ml-4">
+                            <button class="w-8 h-8 rounded-full border border-panelBorder flex items-center justify-center hover:bg-panelHover text-textPrimary"><i data-lucide="search" class="w-4 h-4"></i></button>
+                            <button id="btn-settings" class="w-8 h-8 rounded-full border border-panelBorder flex items-center justify-center hover:bg-panelHover text-textPrimary"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </header>
+                
+                <div class="flex-1 flex flex-col overflow-hidden relative">
+                    <!-- Calendar Header (Days) -->
+                    <div class="flex border-b border-panelBorder bg-panelBg pl-16 pr-2" id="calendar-header">
+                        <!-- Injected via JS -->
+                    </div>
+                    
+                    <!-- Calendar Grid -->
+                    <div class="flex-1 overflow-y-auto relative" id="calendar-grid-container">
+                        <div class="flex min-w-full" id="calendar-grid" style="height: 1200px;">
+                            <!-- Time Column -->
+                            <div class="w-16 flex-shrink-0 border-r border-panelBorder relative bg-brandBg">
+                                <!-- Generated via JS -->
+                            </div>
+                            <!-- Day Columns container -->
+                            <div class="flex-1 flex relative" id="calendar-days-container" style="background-image: linear-gradient(to bottom, #232533 1px, transparent 1px); background-size: 100% 40px;">
+                                <!-- Day columns generated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Details Modal (Overlay) -->
+            <div id="task-details-pane" class="absolute inset-0 bg-brandBg z-20 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-panelBorder">
+                <header class="flex items-center justify-between p-4 border-b border-panelBorder">
+                    <div class="text-[10px] text-textSecondary uppercase tracking-widest flex items-center gap-2">
+                        CENTRO DE SERVICIOS <i data-lucide="chevron-right" class="w-3 h-3"></i> IMPLEMENTACIÓN SISTEMA TICKETING
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button id="edit-task-btn" class="text-textSecondary hover:text-textPrimary"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button id="delete-task-btn" class="text-textSecondary hover:text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-1.5 rounded flex items-center gap-2 text-sm font-bold shadow-sm">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i> Iniciar
+                        </button>
+                        <button id="close-details-btn" class="text-textSecondary hover:text-textPrimary ml-2"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                </header>
+                
+                <div class="flex-1 overflow-y-auto p-6 max-w-4xl mx-auto w-full">
+                    <input type="text" id="detail-title" value="Tarea kenny" class="w-full bg-transparent text-3xl font-bold text-textPrimary focus:outline-none mb-4">
+                    
+                    <div class="flex items-center gap-4 mb-8">
+                        <button class="flex items-center gap-2 text-textSecondary text-sm border border-panelBorder rounded px-3 py-1 hover:bg-panelHover">
+                            <i data-lucide="star" class="w-4 h-4"></i> Destacar
+                        </button>
+                        <div class="flex items-center gap-2 text-sm text-textSecondary">
+                            <div class="w-4 h-4 rounded-full border-2 border-textSecondary"></div> Sin Iniciar
+                        </div>
+                        <span class="text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">MEDIA</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-panelBg border border-panelBorder rounded-lg p-4 flex items-start gap-3">
+                            <i data-lucide="calendar" class="w-5 h-5 text-textSecondary mt-0.5"></i>
+                            <div>
+                                <div class="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1">FECHA INICIAL</div>
+                                <div class="font-medium text-sm flex items-center justify-between" id="detail-date-display">
+                                    dd / mm / aaaa
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-panelBg border border-panelBorder rounded-lg p-4 flex items-start gap-3">
+                            <i data-lucide="clock" class="w-5 h-5 text-textSecondary mt-0.5"></i>
+                            <div>
+                                <div class="text-[10px] font-bold text-textSecondary uppercase tracking-wider mb-1">DURACIÓN (MINUTOS)</div>
+                                <div class="font-medium text-sm" id="detail-duration-display">30</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <div class="flex justify-between text-xs font-bold text-textSecondary tracking-wider mb-2">
+                            <span>PROGRESO GENERAL</span>
+                            <span>0%</span>
+                        </div>
+                        <div class="h-1.5 bg-panelBorder rounded-full overflow-hidden">
+                            <div class="h-full bg-brandAccent w-0 rounded-full"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-xs font-bold text-textSecondary uppercase tracking-wider">SUBTAREAS</h3>
+                            <button class="text-brandAccent hover:text-brandAccentHover text-sm font-medium flex items-center gap-1">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Nueva
+                            </button>
+                        </div>
+                        <div class="border border-dashed border-panelBorder rounded-lg p-3 text-sm text-textSecondary hover:border-textSecondary cursor-pointer transition-colors flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Añadir primera subtarea
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-bold text-textSecondary uppercase tracking-wider mb-3 flex items-center gap-2">
+                            NOTAS Y COMENTARIOS <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+                        </h3>
+                        <div class="border border-panelBorder rounded-lg bg-panelBg focus-within:border-brandAccent transition-colors">
+                            <textarea class="w-full bg-transparent p-4 min-h-[120px] resize-none focus:outline-none text-sm text-textPrimary placeholder-textSecondary" placeholder="Escribe una nota o comentario... (Ctrl+Enter para guardar)"></textarea>
+                            <div class="flex justify-end p-2 border-t border-panelBorder">
+                                <button class="bg-panelHover text-textSecondary px-3 py-1.5 rounded text-sm font-medium flex items-center gap-2 hover:text-textPrimary">
+                                    <i data-lucide="message-square-plus" class="w-4 h-4"></i> Agregar Nota
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Modal (Hidden by default) -->
+            <div id="settings-modal" class="hidden absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                <div class="bg-brandBg border border-panelBorder rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="font-bold text-xl text-textPrimary">Configuración</h2>
+                        <button id="close-settings" class="text-textSecondary hover:text-textPrimary"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <!-- Horario -->
+                        <div class="bg-panelBg border border-panelBorder rounded-lg p-4">
+                            <h3 class="font-bold text-sm text-textPrimary mb-3 uppercase tracking-wider">Horario Laboral</h3>
+                            <div class="flex gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-xs text-textSecondary mb-1">Hora inicio</label>
+                                    <input type="number" id="settings-start-hour" value="8" min="0" max="23" class="w-full bg-brandBg border border-panelBorder rounded p-2 text-sm text-textPrimary focus:border-brandAccent outline-none">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-xs text-textSecondary mb-1">Hora fin</label>
+                                    <input type="number" id="settings-end-hour" value="18" min="1" max="24" class="w-full bg-brandBg border border-panelBorder rounded p-2 text-sm text-textPrimary focus:border-brandAccent outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gestión de Áreas -->
+                        <div class="bg-panelBg border border-panelBorder rounded-lg p-4">
+                            <h3 class="font-bold text-sm text-textPrimary mb-3 uppercase tracking-wider">Gestión de Áreas</h3>
+                            
+                            <div class="mb-4">
+                                <label class="block text-xs text-textSecondary mb-1">Áreas Principales</label>
+                                <div class="flex gap-2 mb-2">
+                                    <input type="text" id="new-main-area-input" placeholder="Ej. Centro de Servicios" class="flex-1 bg-brandBg border border-panelBorder rounded p-2 text-sm text-textPrimary focus:border-brandAccent outline-none">
+                                    <button id="add-main-area-btn" class="bg-brandAccent hover:bg-brandAccentHover text-white px-3 rounded text-xs font-bold transition-colors">Agregar</button>
+                                </div>
+                                <ul id="settings-main-areas-list" class="space-y-1 text-sm"></ul>
+                            </div>
+
+                            <hr class="border-panelBorder my-4">
+
+                            <div>
+                                <label class="block text-xs text-textSecondary mb-1">Áreas Involucradas</label>
+                                <div class="flex gap-2 mb-2">
+                                    <input type="text" id="new-involved-area-input" placeholder="Ej. Compras, TI, Mercadeo..." class="flex-1 bg-brandBg border border-panelBorder rounded p-2 text-sm text-textPrimary focus:border-brandAccent outline-none">
+                                    <button id="add-involved-area-btn" class="bg-brandAccent hover:bg-brandAccentHover text-white px-3 rounded text-xs font-bold transition-colors">Agregar</button>
+                                </div>
+                                <ul id="settings-involved-areas-list" class="space-y-1 text-sm max-h-32 overflow-y-auto pr-2"></ul>
+                            </div>
+                        </div>
+
+                        <button id="save-settings" class="w-full bg-brandAccent hover:bg-brandAccentHover transition-colors text-white font-bold py-3 rounded-lg shadow-sm">Guardar Configuración</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Edit Task Modal -->
+            <div id="edit-task-modal" class="hidden absolute inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+                <div class="bg-brandBg border border-panelBorder rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col">
+                    <!-- Header -->
+                    <header class="flex items-center justify-between p-6 border-b border-panelBorder">
+                        <div>
+                            <h2 class="font-bold text-2xl text-textPrimary">Editar Tarea</h2>
+                            <p class="text-sm text-textSecondary mt-1">Modifica las propiedades de la tarea seleccionada.</p>
+                        </div>
+                        <button id="close-edit-modal-btn" class="text-textSecondary hover:text-textPrimary transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                    </header>
+                    
+                    <!-- Body (Two Columns) -->
+                    <div class="flex-1 overflow-y-auto p-6 flex gap-8">
+                        <!-- Left Column -->
+                        <div class="flex-1 space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-textSecondary mb-2">Título de la Tarea</label>
+                                <input type="text" id="edit-modal-title" class="w-full bg-panelBg border border-panelBorder rounded-lg p-3 text-textPrimary focus:outline-none focus:border-brandAccent transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-textSecondary mb-2">Descripción (Opcional)</label>
+                                <textarea id="edit-modal-desc" class="w-full bg-panelBg border border-panelBorder rounded-lg p-3 h-32 resize-none text-textPrimary placeholder-textSecondary focus:outline-none focus:border-brandAccent transition-colors" placeholder="Añade más detalles sobre la tarea aquí..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-textSecondary uppercase tracking-wider mb-2">Subtareas (Opcional)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="edit-modal-subtask-input" placeholder="Nombre de subtarea... (Enter para agregar)" class="flex-1 bg-panelBg border border-panelBorder rounded-lg p-3 text-sm text-textPrimary focus:outline-none focus:border-brandAccent transition-colors">
+                                    <button class="bg-panelBg border border-panelBorder text-brandAccent px-4 rounded-lg text-sm font-medium hover:border-brandAccent transition-colors flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Agregar</button>
+                                </div>
+                                <ul id="edit-modal-subtasks-list" class="mt-4 space-y-2"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="flex-1 space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-textSecondary mb-2">Proyecto / Área</label>
+                                <select id="edit-modal-project" class="w-full bg-panelBg border border-panelBorder rounded-lg p-3 text-textPrimary appearance-none focus:outline-none focus:border-brandAccent">
+                                    <option value="p1">Proyecto 1</option>
+                                    <option value="p2">Proyecto 2</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Prioridad</label>
+                                    <select id="edit-modal-priority" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                        <option value="low">Low</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="high">High</option>
+                                    </select>
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Dificultad</label>
+                                    <select id="edit-modal-difficulty" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                        <option value="leve" selected>Leve</option>
+                                        <option value="media">Media</option>
+                                        <option value="alta">Alta</option>
+                                    </select>
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Nivel</label>
+                                    <select id="edit-modal-level" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                        <option value="comprador" selected>Comprador</option>
+                                        <option value="vendedor">Vendedor</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Fecha Inicial</label>
+                                    <input type="date" id="edit-modal-startdate" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textSecondary outline-none focus:border-brandAccent">
+                                </div>
+                                <div class="w-24">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Duración (días)</label>
+                                    <input type="number" id="edit-modal-duration-days" value="1" min="1" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Fecha Límite</label>
+                                    <input type="date" id="edit-modal-enddate" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textSecondary outline-none focus:border-brandAccent">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 border border-panelBorder rounded-lg p-3 bg-panelBg">
+                                <input type="checkbox" id="edit-modal-reminder" class="w-4 h-4 rounded border-panelBorder bg-brandBg accent-brandAccent">
+                                <label for="edit-modal-reminder" class="text-sm font-bold text-brandAccent flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="alarm-clock" class="w-4 h-4 text-rose-500"></i> Activar Recordatorio <span class="font-normal text-textSecondary text-xs">(notificación al iniciar)</span>
+                                </label>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Horas</label>
+                                    <input type="number" id="edit-modal-hrs" placeholder="Hrs" min="0" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="block text-[10px] text-textSecondary uppercase mb-1">Minutos</label>
+                                    <input type="number" id="edit-modal-mins" placeholder="Min" min="0" max="59" class="w-full bg-panelBg border border-panelBorder rounded-md p-2 text-sm text-textPrimary outline-none focus:border-brandAccent">
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Areas -->
+                            <div>
+                                <label class="block text-xs font-bold text-textSecondary uppercase tracking-wider mb-2">Áreas Principales</label>
+                                <div id="edit-modal-main-areas" class="bg-panelBg border border-panelBorder rounded-lg p-4 flex flex-wrap gap-4">
+                                    <!-- Injected via JS -->
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-textSecondary uppercase tracking-wider mb-2">Áreas Involucradas</label>
+                                <div id="edit-modal-involved-areas" class="bg-panelBg border border-panelBorder rounded-lg p-4 grid grid-cols-3 gap-y-3 gap-x-2">
+                                    <!-- Injected via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <footer class="p-6 border-t border-panelBorder flex justify-end gap-3 bg-panelBg rounded-b-xl">
+                        <button id="cancel-edit-modal-btn" class="px-5 py-2 rounded-lg border border-panelBorder text-textPrimary hover:bg-brandBg transition-colors font-medium text-sm">Cancelar</button>
+                        <button id="save-edit-modal-btn" class="px-5 py-2 rounded-lg bg-brandAccent text-white hover:bg-brandAccentHover transition-colors font-bold text-sm shadow-sm">Guardar Cambios</button>
+                    </footer>
+                </div>
+            </div>
+
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
